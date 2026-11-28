@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtracting Fractions - Grade 4</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { font-family:Arial, sans-serif; background:#f5f7ff; margin:0; padding:12px; color:#183153; }
+    .container { max-width:1040px; margin:auto; background:white; padding:20px; border-radius:16px; }
+    a { color:#1d5fa7; }
+    h1 { margin:12px 0 6px; font-size:1.9rem; }
+    h2 { font-size:1.2rem; }
+    .subtitle { margin:0 0 14px; color:#475569; line-height:1.5; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; }
+    button { min-height:44px; padding:10px 12px; border-radius:8px; border:none; background:#4f46e5; color:white; font:inherit; cursor:pointer; }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid #b96900; outline-offset:3px; }
+    #score { min-height:1.5em; font-weight:700; }
+    .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+    .q { border:1px solid #ccd7e6; padding:14px; border-radius:10px; break-inside:avoid; }
+    .q h2 { margin:0 0 10px; font-size:1rem; }
+    .equation { display:flex; align-items:center; justify-content:center; gap:12px; font-size:1.4rem; }
+    .fraction { display:inline-flex; flex-direction:column; text-align:center; min-width:30px; vertical-align:middle; }
+    .fraction > span { padding:3px; }
+    .fraction > :first-child { border-bottom:2px solid currentColor; }
+    input { width:56px; height:36px; border:2px solid #1d5fa7; border-radius:5px; font:inherit; text-align:center; color:inherit; background:white; }
+    .feedback { margin:10px 0 0; font-weight:700; font-size:0.95rem; }
+    .feedback:empty { display:none; }
+    .correct { color:#166534; }
+    .retry { color:#9a3412; }
+    [aria-invalid="true"] { border-color:#9a3412; }
+    .answer-key { margin-top:20px; padding:14px; border:2px dashed #1d5fa7; border-radius:10px; }
+    .answer-key li { margin-bottom:10px; }
+    [hidden] { display:none !important; }
+    .print-details { display:none; }
+    @media (max-width:650px) {
+      .grid { grid-template-columns:1fr; }
+      .container { padding:14px; }
+      .equation { gap:8px; }
+    }
+    @page { size:portrait; margin:0.4in; }
+    @media print {
+      body { background:white; padding:0; color:black; font-size:10pt; }
+      .container { max-width:none; padding:0; border-radius:0; }
+      a, .toolbar, #score, .feedback { display:none; }
+      h1 { margin:0 0 6px; font-size:18pt; }
+      .subtitle { margin-bottom:8px; font-size:9pt; line-height:1.3; }
+      .print-details { display:block; margin:8px 0; }
+      .grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+      .q { padding:6px; border-color:#bbb; }
+      .q h2 { font-size:10pt; margin-bottom:4px; }
+      .equation { gap:7px; font-size:14pt; }
+      .fraction { min-width:26px; }
+      .fraction > span { padding:2px; }
+      input { width:36px; height:26px; border:1px solid black; color:black; }
+      .answer-key { break-before:page; padding:0; border:0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <a href="index.html">Back to Math Playground</a>
+    <h1>Subtracting Fractions</h1>
+    <p class="subtitle">20 questions: 10 with matching denominators and 10 with different denominators. Make the denominators match first, then subtract the top numbers and keep the common denominator. Write your answer as a fraction; simplified or equivalent fractions are welcome.</p>
+    <p class="print-details">Name: ________________________ Date: ______________</p>
+    <div class="toolbar">
+      <button type="button" id="new-questions">New Questions</button>
+      <button type="button" id="check-answers">Check My Answers</button>
+      <button type="button" id="toggle-key" aria-expanded="false" aria-controls="answer-key">Show Answer Key</button>
+      <button type="button" id="print">Print Worksheet</button>
+    </div>
+    <p id="score" role="status" aria-live="polite"></p>
+    <div class="grid" id="grid"></div>
+    <section class="answer-key" id="answer-key" aria-labelledby="key-title" hidden>
+      <h2 id="key-title">Answer key</h2>
+      <ol id="key-list"></ol>
+    </section>
+    <noscript>Please enable JavaScript to see the practice questions.</noscript>
+  </main>
+  <script>
+    function shuffle(items) {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      return items;
+    }
+
+    function fraction(numerator, denominator) {
+      return `<span class="fraction"><span>${numerator}</span><span>${denominator}</span></span>`;
+    }
+
+    function gcd(a, b) {
+      while (b !== 0) [a, b] = [b, a % b];
+      return a;
+    }
+
+    function solution(q) {
+      const denominator = q.firstDenominator / gcd(q.firstDenominator, q.secondDenominator) * q.secondDenominator;
+      const first = q.first * (denominator / q.firstDenominator);
+      const second = q.second * (denominator / q.secondDenominator);
+      return { first, second, numerator: first - second, denominator };
+    }
+
+    const grid = document.getElementById('grid');
+    const score = document.getElementById('score');
+    const answerKey = document.getElementById('answer-key');
+    const toggleKey = document.getElementById('toggle-key');
+    let questions = [];
+
+    function setKeyVisible(visible) {
+      answerKey.hidden = !visible;
+      toggleKey.setAttribute('aria-expanded', String(visible));
+      toggleKey.textContent = visible ? 'Hide Answer Key' : 'Show Answer Key';
+    }
+
+    function generate() {
+      const bank = [];
+      for (let denominator = 3; denominator <= 12; denominator++) {
+        for (let first = 2; first < denominator; first++) {
+          for (let second = 1; second < first; second++) {
+            bank.push({ first, second, firstDenominator: denominator, secondDenominator: denominator });
+          }
+        }
+      }
+      const differentBank = [];
+      const denominatorPairs = [[2, 4], [2, 6], [2, 8], [2, 10], [2, 12], [3, 6], [3, 9], [3, 12], [4, 8], [4, 12], [5, 10], [6, 12]];
+      denominatorPairs.forEach(([smaller, larger]) => {
+        [[smaller, larger], [larger, smaller]].forEach(([firstDenominator, secondDenominator]) => {
+          for (let first = 1; first < firstDenominator; first++) {
+            for (let second = 1; second < secondDenominator; second++) {
+              if (first * secondDenominator > second * firstDenominator) {
+                differentBank.push({ first, second, firstDenominator, secondDenominator });
+              }
+            }
+          }
+        });
+      });
+      questions = shuffle(shuffle(bank).slice(0, 10).concat(shuffle(differentBank).slice(0, 10)));
+      grid.innerHTML = questions.map((q, i) => {
+        const input = part => `<input id="${part}-${i}" type="text" inputmode="numeric" autocomplete="off" aria-label="Question ${i + 1}: answer ${part}" aria-describedby="equation-${i} feedback-${i}" />`;
+        return `<article class="q">
+          <h2>${i + 1}. Subtract</h2>
+          <span id="equation-${i}" hidden>${q.first} over ${q.firstDenominator} minus ${q.second} over ${q.secondDenominator} equals a blank fraction</span>
+          <div class="equation">
+            ${fraction(q.first, q.firstDenominator)}<span>&minus;</span>${fraction(q.second, q.secondDenominator)}<span>=</span>${fraction(input('numerator'), input('denominator'))}
+          </div>
+          <p class="feedback" id="feedback-${i}"></p>
+        </article>`;
+      }).join('');
+      document.getElementById('key-list').innerHTML = questions.map(q => {
+        const answer = solution(q);
+        const divisor = gcd(answer.numerator, answer.denominator);
+        const simplified = divisor > 1 ? ` = ${answer.numerator / divisor}/${answer.denominator / divisor}` : '';
+        const conversion = q.firstDenominator !== q.secondDenominator
+          ? ` = ${answer.first}/${answer.denominator} &minus; ${answer.second}/${answer.denominator}` : '';
+        return `<li>${q.first}/${q.firstDenominator} &minus; ${q.second}/${q.secondDenominator}${conversion} = <strong>${answer.numerator}/${answer.denominator}${simplified}</strong>. Subtract ${answer.first} &minus; ${answer.second} = ${answer.numerator}; keep the common denominator ${answer.denominator}.</li>`;
+      }).join('');
+      score.textContent = '';
+      setKeyVisible(false);
+    }
+
+    function checkAnswers() {
+      let correct = 0;
+      let unanswered = 0;
+      questions.forEach((q, i) => {
+        const inputs = ['numerator', 'denominator'].map(part => document.getElementById(`${part}-${i}`));
+        const values = inputs.map(input => input.value.trim());
+        const [numerator, denominator] = values.map(Number);
+        const blank = values.some(value => value === '');
+        const valid = values.every(value => /^\d+$/.test(value)) &&
+          Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator) &&
+          numerator >= 0 && denominator > 0;
+        const divisor = valid ? gcd(numerator, denominator) : 1;
+        const answer = solution(q);
+        const expectedDivisor = gcd(answer.numerator, answer.denominator);
+        const isCorrect = valid && numerator / divisor === answer.numerator / expectedDivisor &&
+          denominator / divisor === answer.denominator / expectedDivisor;
+        if (blank) unanswered++;
+        if (isCorrect) correct++;
+        inputs.forEach(input => input.setAttribute('aria-invalid', String(!isCorrect)));
+        const feedback = document.getElementById(`feedback-${i}`);
+        feedback.className = `feedback ${isCorrect ? 'correct' : 'retry'}`;
+        feedback.textContent = isCorrect ? 'Correct! Nice subtracting.'
+          : blank ? 'Fill in both the top and bottom numbers.'
+          : !valid ? 'Use whole numbers with a bottom number greater than zero.'
+          : q.firstDenominator !== q.secondDenominator
+            ? 'Try again. Make equivalent fractions with the same denominator first, then subtract the top numbers.'
+            : 'Try again. Subtract the top numbers and keep the denominator, then simplify if you like.';
+      });
+      score.textContent = `${correct} of ${questions.length} correct.${unanswered ? ` ${unanswered} still to answer.` : ''} ${correct === questions.length ? 'Great fraction work!' : 'Keep practicing!'}`;
+    }
+
+    grid.addEventListener('input', event => {
+      if (!event.target.matches('input')) return;
+      const question = event.target.closest('.q');
+      question.querySelectorAll('input').forEach(input => input.removeAttribute('aria-invalid'));
+      question.querySelector('.feedback').textContent = '';
+      score.textContent = '';
+    });
+    document.getElementById('new-questions').addEventListener('click', generate);
+    document.getElementById('check-answers').addEventListener('click', checkAnswers);
+    toggleKey.addEventListener('click', () => setKeyVisible(answerKey.hidden));
+    document.getElementById('print').addEventListener('click', () => window.print());
+    generate();
+  </script>
+</body>
+</html>

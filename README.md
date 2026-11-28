@@ -10,6 +10,25 @@ fractions using denominators up to 12. Use **Check My Answers** for feedback,
 **Print Worksheet** prints the current questions; keep the answer key hidden for
 a student worksheet, or show it to include it on a separate page.
 
+### Subtracting fractions practice
+
+Open [Subtracting Fractions](subtracting-fractions.html) from the home page for
+20 randomized questions: 10 with matching denominators and 10 with different
+denominators. Different-denominator pairs use multiples so the common denominator
+is at most 12. The answer key shows the equivalent fractions before subtracting.
+All results are positive proper fractions. Enter the numerator and denominator;
+answer checking accepts both simplified and equivalent fractions. Use
+**New Questions**, **Check My Answers**, or **Show Answer Key** for practice.
+**Print Worksheet** fits all 20 questions on one portrait page, with a separate
+answer key only when it is shown. Keep the answer key hidden to print just one page.
+
+### Adding fractions practice
+
+[Adding Fractions](adding-fractions.html) includes 24 questions per worksheet:
+16 with matching denominators and 8 with different denominators. All sums are
+one whole or less. Use **New Questions** for a fresh set or **Print Worksheet**
+for paper practice.
+
 ### Multiplication tables
 
 Use [Multiplication Tables 1-10](multiplication-tables-1-10.html) or
